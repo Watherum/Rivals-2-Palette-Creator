@@ -30,6 +30,8 @@ version_file.write_text(
       StringStruct('FileDescription', 'Rivals 2 Palette Creator'),
       StringStruct('FileVersion', '{version}'),
       StringStruct('InternalName', 'Rivals-2-Palette-Creator'),
+      # Explorer's Details tab shows Copyright but not CompanyName.
+      StringStruct('LegalCopyright', 'Watherum'),
       StringStruct('OriginalFilename', 'Rivals-2-Palette-Creator.exe'),
       StringStruct('ProductName', 'Rivals 2 Palette Creator'),
       StringStruct('ProductVersion', '{version}')])]),

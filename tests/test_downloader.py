@@ -56,7 +56,7 @@ def test_char_code_known_and_unknown():
 def test_fallback_list_excludes_armando():
     """RoA2/Armando does not exist on the wiki and no T_Arm_* files are uploaded."""
     assert "Armando" not in FALLBACK_CHARACTERS
-    assert len(FALLBACK_CHARACTERS) == 16
+    assert len(FALLBACK_CHARACTERS) == 18
 
 
 # -- atomic download --------------------------------------------------------
@@ -173,6 +173,8 @@ def test_discover_characters_matches_the_wiki():
     assert "Armando" not in names, "RoA2/Armando should not exist as a wiki page"
     # RoA2/Items has a /Data subpage but no /Matchups, so it must not slip in.
     assert "Items" not in names
+    # Burnette launched with /Data but no /Matchups; her CSP uploads admit her.
+    assert "Burnette" in names
 
 
 @pytest.mark.network

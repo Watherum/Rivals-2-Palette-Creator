@@ -37,11 +37,13 @@ PRESETS_DIR = RESOURCES_DIR / "Presets"
 CHAR_CODES = {
     "Absa": "Abs",
     "Armando": "Arm",
+    "Burnette": "Bur",
     "Clairen": "Cla",
     "Etalus": "Eta",
     "Fleet": "Fle",
     "Forsburn": "For",
     "Galvan": "Gal",
+    "Gouie": "Gou",
     "Kragg": "Kra",
     "La Reina": "Lar",
     "Loxodont": "Lox",

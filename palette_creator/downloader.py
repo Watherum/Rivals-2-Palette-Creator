@@ -39,8 +39,8 @@ from .config import (
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 FALLBACK_CHARACTERS = (
-    "Absa", "Clairen", "Etalus", "Fleet", "Forsburn", "Galvan", "Kragg",
-    "La Reina", "Loxodont", "Maypul", "Olympia", "Orcane", "Ranno", "Slade",
+    "Absa", "Burnette", "Clairen", "Etalus", "Fleet", "Forsburn", "Galvan",
+    "Gouie", "Kragg", "La Reina", "Loxodont", "Maypul", "Olympia", "Orcane", "Ranno", "Slade",
     "Wrastor", "Zetterburn",
 )
 """Used only if wiki discovery returns something implausible.
@@ -165,7 +165,8 @@ def discover_characters(
 
     A page counts as a character if it is a direct child of ``RoA2/`` and has
     both a ``/Data`` and a ``/Matchups`` child. ``/Data`` alone is not enough --
-    ``RoA2/Items`` has one too -- but only characters have matchup pages.
+    ``RoA2/Items`` has one too -- unless CSP renders are uploaded under the
+    page's character code (see :func:`_new_characters_with_csps`).
     """
     titles: list[str] = []
     try:
@@ -189,8 +190,16 @@ def discover_characters(
             if t.startswith(prefix) and t.endswith(tail)
         }
 
-    candidates = tops & children_named("Data") & children_named("Matchups")
+    with_data = tops & children_named("Data")
+    candidates = with_data & children_named("Matchups")
     names = sorted(n.replace("_", " ") for n in candidates if n)
+
+    # A brand-new character gets its page and /Data before anyone writes
+    # /Matchups (Burnette at launch), so /Data alone is let in when CSP uploads
+    # exist under the character's code. RoA2/Items fails that: no T_Ite_ CSPs.
+    pending = sorted(n.replace("_", " ") for n in with_data - candidates if n)
+    names += _new_characters_with_csps(session, pending, names, progress)
+    names.sort()
 
     if len(names) < 10:
         _emit(
@@ -211,6 +220,50 @@ def char_code(display_name: str) -> str:
     # letters of the first word, capitalized.
     word = display_name.replace("_", " ").split()[0]
     return word[:3].capitalize()
+
+
+def _is_csp_of(name: str, code: str) -> bool:
+    """Whether ``name`` is a CSP render belonging to character ``code``."""
+    # The CSP filter also excludes stray 3-field names like T_Ran_Black.png;
+    # the prefix check prevents cross-character bleed.
+    return (
+        name.lower().endswith(".png")
+        and "CSP" in name.upper()
+        and name.startswith(f"T_{code}_")
+    )
+
+
+def _new_characters_with_csps(
+    session: requests.Session,
+    pending: list[str],
+    known: list[str],
+    progress: ProgressCB | None = None,
+) -> list[str]:
+    """Those of ``pending`` (pages with /Data but no /Matchups) that have CSP
+    uploads.
+
+    A code already owned by a known character is refused, so a newcomer whose
+    name starts like an existing one cannot claim that character's renders.
+    """
+    taken = {char_code(n) for n in known}
+    found: list[str] = []
+    for name in pending:
+        code = char_code(name)
+        if code in taken:
+            continue
+        try:
+            files = list_prefix_images(session, code)
+        except Exception as exc:
+            _emit(
+                progress,
+                "error",
+                character=name,
+                message=f"could not check {name} for CSP uploads: {exc}",
+            )
+            continue
+        if any(_is_csp_of(f, code) for f in files):
+            found.append(name)
+    return found
 
 
 def list_page_images(session: requests.Session, slug: str) -> dict[str, str]:
@@ -280,15 +333,8 @@ def collect_csp_images(
             continue
 
         for name, url in found.items():
-            if not name.lower().endswith(".png"):
-                continue
-            # The CSP filter also excludes stray 3-field names like
-            # T_Ran_Black.png; the prefix check prevents cross-character bleed.
-            if "CSP" not in name.upper():
-                continue
-            if not name.startswith(f"T_{code}_"):
-                continue
-            out.setdefault(name, url)
+            if _is_csp_of(name, code):
+                out.setdefault(name, url)
 
     return out
 
